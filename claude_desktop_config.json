@@ -4,9 +4,10 @@
       "command": "uv",
       "args": [
         "run",
+        "--directory",
+        "C:/path/to/naver-blog-mcp",
         "naver-blog-mcp"
       ],
-      "cwd": "C:\\workdir\\space-cap\\naver-blog-mcp",
       "env": {
         "PYTHONIOENCODING": "utf-8"
       }

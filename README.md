@@ -1,327 +1,238 @@
-# 네이버 블로그 MCP 서버
+# 네이버 블로그 MCP 서버 & Claude Code Skill
 
-[![Python](https://img.shields.io/badge/Python-3.13+-blue.svg)](https://www.python.org/downloads/)
-[![Playwright](https://img.shields.io/badge/Playwright-1.55.0-green.svg)](https://playwright.dev/)
+[![Python](https://img.shields.io/badge/Python-3.14+-blue.svg)](https://www.python.org/downloads/)
+[![Playwright](https://img.shields.io/badge/Playwright-1.63.0-green.svg)](https://playwright.dev/)
 [![MCP](https://img.shields.io/badge/MCP-1.20.0+-orange.svg)](https://modelcontextprotocol.io/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](#-라이선스)
 
-Playwright 기반 네이버 블로그 자동화를 위한 Model Context Protocol (MCP) 서버입니다. Claude가 네이버 블로그에 글을 작성하고 관리할 수 있도록 합니다.
+Claude가 네이버 블로그에 글을 쓰고(임시저장/발행) 카테고리를 조회할 수 있게 해 주는 도구입니다.
+네이버 블로그 공식 글쓰기 API가 2020년에 종료되어, Playwright 브라우저 자동화로 동작합니다.
 
-## 📋 프로젝트 개요
+> 이 저장소는 [space-cap/naver-blog-mcp](https://github.com/space-cap/naver-blog-mcp)를 fork해서
+> 네이버 UI 변경 대응 버그 수정, Python 3.14 / Playwright 1.63 마이그레이션, Claude Code skill을 추가한 버전입니다.
+> 자세한 내용은 [이 fork에서 바뀐 점](#-이-fork에서-바뀐-점)을 참고하세요.
 
-네이버 블로그의 공식 API가 2020년에 종료됨에 따라, Playwright 웹 브라우저 자동화를 활용하여 MCP (Model Context Protocol) 서버를 구현합니다. AI 어시스턴트(Claude 등)가 네이버 블로그에 글을 작성할 수 있도록 지원합니다.
+## ✨ 할 수 있는 일
 
-## ✨ 주요 기능
+- 네이버 로그인 자동화 (세션 저장 후 재사용)
+- 글 **임시저장** 또는 **발행** (제목, 본문, 이미지 첨부)
+- 블로그 카테고리 목록 조회
 
-- ✅ **네이버 로그인 자동화** (세션 저장/재사용)
-- ✅ **MCP 서버 구현** (Claude Desktop 연동)
-- ✅ **네이버 블로그 글 작성** (제목, 본문, 발행)
-- ✅ **이미지 업로드** (파일/Base64, 단일/다중, 7개 포맷 지원)
-- ✅ **에러 처리 및 재시도** (네트워크 에러 자동 복구, UI 변경 대응)
-- ✅ **디버깅 도구** (Playwright Trace, 자동 스크린샷)
-- ✅ **카테고리 조회** (블로그 카테고리 목록)
+## 🤔 Skill과 MCP 중 무엇을 쓸까?
 
-## 🛠️ 기술 스택
+같은 코드를 두 가지 방식으로 쓸 수 있습니다.
 
-- **Python 3.13**
-- **Playwright 1.55.0** - 웹 브라우저 자동화
-- **MCP SDK** - Model Context Protocol
-- **Pydantic** - 데이터 검증
-- **Tenacity** - 재시도 로직
+| | Claude Code Skill (추천) | MCP 서버 |
+|---|---|---|
+| 쓰는 곳 | Claude Code | Claude Desktop, Cursor 등 MCP 클라이언트 |
+| 동작 방식 | 글을 쓸 때만 CLI를 실행 | 서버가 계속 떠서 브라우저를 켜 둠 |
+| 시작 비용 | 없음 (실행할 때마다 몇 초) | 클라이언트를 켤 때마다 Chromium 실행 + 로그인 확인 |
+| 컨텍스트 | 쓸 때만 로드 | 도구 설명이 항상 로드 |
 
-## 📦 설치
+Claude Code만 쓴다면 Skill을, Claude Desktop 채팅 앱에서 쓰려면 MCP를 설치하세요.
 
-### 1. 저장소 클론
+## 🚀 프롬프트로 설치하기
+
+아래 프롬프트를 **Claude Code에 그대로 붙여넣으면** 설치를 진행합니다.
+네이버 비밀번호는 채팅에 쓰지 말고, Claude가 기다리는 동안 `.env` 파일에 직접 입력하세요.
+
+**준비물:** git, 블로그가 개설된 네이버 계정 (uv와 Python 3.14는 설치 과정에서 자동으로 받습니다)
+
+### A. Claude Code에 Skill로 설치 (추천)
+
+```text
+네이버 블로그 Claude Code skill을 설치해줘.
+
+1. https://github.com/shain1912/naver-blog-mcp 를 내 홈 폴더 아래(예: ~/naver-blog-mcp)에 git clone 해줘. uv가 없으면 먼저 설치해줘.
+2. 저장소 폴더에서 `uv sync`와 `uv run playwright install chromium`을 실행해줘.
+3. `.env.example`을 `.env`로 복사해줘. 네이버 아이디와 비밀번호는 내가 .env에 직접 입력할 테니 채팅으로 묻지 말고, 내가 입력했다고 말할 때까지 기다려줘.
+4. 내가 입력을 마치면 `uv run naver-blog login`으로 로그인이 되는지 확인해줘.
+5. `skills/naver-blog/SKILL.md`를 `~/.claude/skills/naver-blog/SKILL.md`로 복사하고, 파일 안의 `{{REPO_DIR}}`를 모두 저장소의 절대경로(경로 구분자는 `/`)로 바꿔줘.
+6. 마지막으로 `uv run naver-blog categories`로 카테고리가 조회되는지 확인해줘.
+```
+
+설치가 끝나면 Claude Code에서 "이 내용 네이버 블로그에 임시저장해줘"처럼 요청하면 됩니다.
+
+### B. Claude Desktop에 MCP 서버로 설치
+
+```text
+네이버 블로그 MCP 서버를 Claude Desktop에 설치해줘.
+
+1. https://github.com/shain1912/naver-blog-mcp 를 내 홈 폴더 아래(예: ~/naver-blog-mcp)에 git clone 해줘. uv가 없으면 먼저 설치해줘.
+2. 저장소 폴더에서 `uv sync`와 `uv run playwright install chromium`을 실행해줘.
+3. `.env.example`을 `.env`로 복사해줘. 네이버 아이디와 비밀번호는 내가 .env에 직접 입력할 테니 채팅으로 묻지 말고, 내가 입력했다고 말할 때까지 기다려줘.
+4. 내가 입력을 마치면 `uv run naver-blog login`으로 로그인이 되는지 확인해줘.
+5. Claude Desktop 설정 파일 claude_desktop_config.json(Windows: %APPDATA%\Claude\, macOS: ~/Library/Application Support/Claude/)에서 기존 내용은 그대로 두고 mcpServers에 아래 항목을 추가해줘. <저장소 절대경로>는 실제 경로로 바꾸고, uv를 찾지 못할 수 있으니 command에는 uv의 절대경로를 넣어줘.
+   "naver-blog": {
+     "command": "uv",
+     "args": ["run", "--directory", "<저장소 절대경로>", "naver-blog-mcp"],
+     "env": { "PYTHONIOENCODING": "utf-8" }
+   }
+6. 끝나면 Claude Desktop을 완전히 종료했다가 다시 실행하라고 알려줘.
+```
+
+> **참고:** Claude Code에서도 MCP로 쓰고 싶다면 1~4단계 후 다음 명령으로 등록합니다.
+> 단, Claude Code 세션을 열 때마다 브라우저가 실행되므로 Claude Code에서는 Skill을 권장합니다.
+>
+> ```bash
+> claude mcp add naver-blog --scope user -e PYTHONIOENCODING=utf-8 -- uv run --directory <저장소 절대경로> naver-blog-mcp
+> ```
+
+## 🛠️ 수동 설치
 
 ```bash
-git clone https://github.com/space-cap/naver-blog-mcp.git
+# 1. 저장소 클론
+git clone https://github.com/shain1912/naver-blog-mcp.git
 cd naver-blog-mcp
-```
 
-### 2. 의존성 설치
-
-```bash
-# uv를 사용하여 의존성 설치
+# 2. 의존성과 브라우저 설치 (uv가 Python 3.14를 자동으로 받음)
 uv sync
-
-# Playwright 브라우저 다운로드 (필수!)
 uv run playwright install chromium
-```
 
-### 3. 환경 변수 설정
-
-```bash
-# .env.example을 .env로 복사
+# 3. 환경 변수 설정 후 .env 편집
 cp .env.example .env
 
-# .env 파일 편집
-# NAVER_BLOG_ID와 NAVER_BLOG_PASSWORD를 입력하세요
+# 4. 로그인 확인
+uv run naver-blog login
 ```
 
-`.env` 파일 예시:
+`.env` 예시:
 
 ```env
-# 네이버 블로그 계정 정보
 NAVER_BLOG_ID=your_naver_id
 NAVER_BLOG_PASSWORD=your_password
 
-# Playwright 설정
-HEADLESS=false  # 디버깅 시 false로 설정
-SLOW_MO=100     # 액션 사이 딜레이 (ms)
-
-# 로깅 레벨
+HEADLESS=true   # false로 바꾸면 브라우저 창이 보임 (디버깅용)
+SLOW_MO=0       # 액션 사이 딜레이(ms)
 LOG_LEVEL=INFO
 ```
 
-## 🚀 사용 방법
+이후 Skill로 쓰려면 `skills/naver-blog/SKILL.md`를 `~/.claude/skills/naver-blog/`에 복사하고 `{{REPO_DIR}}`를 저장소 경로로 바꾸세요.
+MCP로 쓰려면 [claude_desktop_config.json](claude_desktop_config.json) 예시를 참고해 등록하세요.
 
-### 방법 1: Claude Desktop과 연동 (권장)
+## 📖 사용 방법
 
-Claude Desktop 설정 파일(`claude_desktop_config.json`)에 다음 추가:
+### Skill / CLI
 
-```json
-{
-  "mcpServers": {
-    "naver-blog": {
-      "command": "uv",
-      "args": ["run", "naver-blog-mcp"],
-      "cwd": "C:\\workdir\\space-cap\\naver-blog-mcp",
-      "env": {
-        "PYTHONIOENCODING": "utf-8"
-      }
-    }
-  }
-}
+Claude Code에 자연어로 요청하면 skill이 아래 CLI를 실행합니다. 직접 실행해도 됩니다.
+
+| 하려는 일 | 명령 |
+|---|---|
+| 로그인 확인 / 세션 갱신 | `uv run naver-blog login` |
+| 카테고리 목록 | `uv run naver-blog categories` |
+| 글 임시저장 (기본) | `uv run naver-blog post --title "제목" --content-file body.txt` |
+| 글 공개 발행 | 위 명령에 `--publish` 추가 |
+| 이미지 첨부 | `--image photo.jpg` (여러 번 지정 가능) |
+| 브라우저를 띄워서 실행 (CAPTCHA 등) | `uv run naver-blog --headed login` |
+
+다른 폴더에서 실행할 때는 `uv run --directory <저장소 경로> naver-blog ...` 형식을 씁니다.
+결과는 stdout에 JSON으로 출력되고, 로그는 stderr로 나갑니다.
+
+요청 예시:
+
+```
+오늘 회고를 정리해서 네이버 블로그에 임시저장해줘.
+제목: 10월 둘째 주 개발 회고
 ```
 
-Claude Desktop 재시작 후 다음과 같이 사용:
+### MCP Tools
 
-```
-네이버 블로그에 글을 작성해줘.
-제목: MCP 테스트
-내용: Claude가 작성한 첫 번째 글!
-```
+#### `naver_blog_create_post`
+블로그에 새 글을 작성합니다.
 
-### 방법 2: 직접 실행
+| 파라미터 | 필수 | 설명 |
+|---|---|---|
+| `title` | ✓ | 글 제목 |
+| `content` | ✓ | 글 본문 (일반 텍스트) |
+| `images` | | 첨부할 이미지 파일 경로 배열 |
+| `publish` | | `true`(기본)면 발행, `false`면 임시저장 |
+| `category`, `tags` | | 스키마에는 있지만 아직 적용되지 않음 |
 
-```bash
-# MCP 서버 실행
-uv run naver-blog-mcp
-```
+#### `naver_blog_list_categories`
+블로그의 카테고리 목록을 조회합니다. 파라미터는 없습니다.
 
-### 방법 3: 테스트 스크립트
+## ⚠️ 주의사항과 알려진 제한
 
-```bash
-# 서버 초기화 테스트
-uv run python tests/test_server.py
+- **Markdown 미지원:** 네이버 스마트에디터는 Markdown을 지원하지 않습니다. 본문은 일반 텍스트로 쓰세요. 줄바꿈은 문단 줄바꿈이 됩니다.
+- **카테고리·태그 미적용:** 파라미터를 받기만 하고 아직 적용하지 않습니다. 에디터에서 직접 지정하세요.
+- **발행 검증 안 됨:** 임시저장은 검증했지만, 공개 발행(`--publish`, `publish: true`)은 네이버 발행 화면 변경으로 실패할 수 있습니다. 실패하면 임시저장한 뒤 에디터에서 직접 발행하세요.
+- **CAPTCHA / 2단계 인증:** 자동 로그인이 막히면 `uv run naver-blog --headed login`으로 브라우저를 띄워 직접 처리하세요.
+- **세션:** `playwright-state/auth.json`에 저장되고 24시간 동안 재사용됩니다.
+- **보안:** `.env`와 `playwright-state/`는 절대 커밋하지 마세요 (`.gitignore`에 포함되어 있음).
+- **이용약관:** 과도한 자동화나 스팸성 게시는 피하고 정상적인 사용 패턴을 유지하세요.
 
-# Tool 핸들러 테스트 (실제 글 작성)
-uv run python tests/test_tools.py
+## 🔄 이 fork에서 바뀐 점
 
-# 통합 테스트 (전체)
-uv run python tests/test_integration.py
-```
+원본(space-cap/naver-blog-mcp) 대비 변경 사항입니다.
+
+**버그 수정 (네이버 UI 변경 대응)**
+- 로그인 버튼 셀렉터 갱신, 로그인 성공 판정 수정 (기존에는 항상 실패)
+- 브라우저 User-Agent 설정 적용 (HeadlessChrome으로 로그인이 막히던 문제)
+- 본문이 제목 중간에 입력되던 문제 수정 (에디터 iframe 안의 제목·본문 위치를 직접 클릭)
+- "작성 중인 글이 있습니다" 팝업에서 이전 글을 불러와 섞이던 문제 수정
+- `publish=false`가 실제로 임시저장하도록 수정 (기존에는 그대로 발행됨)
+- 로그 출력이 MCP 통신(stdout)에 섞이던 문제 수정
+
+**마이그레이션**
+- Python 3.13 → 3.14, Playwright 1.55 → 1.63
+
+**추가**
+- CLI (`naver-blog`)와 Claude Code skill (`skills/naver-blog/SKILL.md`)
 
 ## 📁 프로젝트 구조
 
 ```
 naver-blog-mcp/
-├── src/
-│   └── naver_blog_mcp/
-│       ├── server.py              # ✅ MCP 서버 메인
-│       ├── config.py              # ✅ 설정 관리
-│       ├── automation/            # Playwright 자동화
-│       │   ├── login.py          # ✅ 로그인 자동화
-│       │   ├── post_actions.py   # ✅ 글쓰기 자동화
-│       │   └── selectors.py      # ✅ DOM 셀렉터
-│       ├── services/              # 비즈니스 로직
-│       │   └── session_manager.py # ✅ 세션 관리
-│       ├── mcp/                   # MCP 프로토콜
-│       │   └── tools.py          # ✅ Tool 정의 및 핸들러
-│       ├── models/                # 데이터 모델
-│       └── utils/                 # 유틸리티
+├── src/naver_blog_mcp/
+│   ├── server.py              # MCP 서버
+│   ├── cli.py                 # CLI (skill에서 사용)
+│   ├── config.py              # 설정 (.env)
+│   ├── automation/            # Playwright 자동화 (로그인, 글쓰기, 이미지, 카테고리, 셀렉터)
+│   ├── services/
+│   │   └── session_manager.py # 로그인 세션 저장/재사용
+│   ├── mcp/tools.py           # Tool 정의 및 핸들러
+│   └── utils/                 # 예외, 재시도, Trace 등
+├── skills/naver-blog/SKILL.md # Claude Code skill 템플릿
 ├── tests/
-│   ├── test_server.py            # ✅ 서버 초기화 테스트
-│   ├── test_tools.py             # ✅ Tool 핸들러 테스트
-│   └── test_integration.py       # ✅ 통합 테스트
 ├── docs/
-│   ├── architecture.md           # 아키텍처 설계서
-│   ├── implementation-plan.md    # 구현 계획서
-│   ├── progress.md               # 진행 상황
-│   └── user-guide.md             # ✅ 사용자 가이드
-└── playwright-state/             # 세션 저장 (Git 무시)
+├── claude_desktop_config.json # Claude Desktop 설정 예시
+└── playwright-state/          # 세션·Trace 저장 (Git 무시)
 ```
-
-## 📊 개발 진행 상황
-
-**Phase 1 완료: 93% (Day 13/14 완료)**
-
-```
-Phase 1 (Week 1-2): █████████████░ 93%
-Phase 2 (Week 3):   ░░░░░░░░░░░░░░  0%
-Phase 3 (Week 4):   ░░░░░░░░░░░░░░  0%
-
-전체 프로젝트:     █████████████░ 52%
-```
-
-### 완료된 마일스톤
-- ✅ **Day 1-3**: 프로젝트 초기 설정 및 기본 자동화
-- ✅ **Day 5-7**: MCP 서버 및 핵심 Tool 구현
-- ✅ **Day 8-10**: 에러 처리 및 재시도 로직
-  - 커스텀 예외 클래스, Playwright 에러 핸들러
-  - tenacity 재시도 (지수 백오프)
-  - Playwright Trace 자동 기록
-- ✅ **Day 11-12**: 이미지 업로드 기능
-  - 파일/Base64 업로드, 단일/다중 이미지
-  - 7개 포맷 지원 (JPG, PNG, GIF, BMP, HEIC, HEIF, WebP)
-  - 10MB 크기 제한, 자동 에러 처리
-- ✅ **Day 13**: 카테고리 목록 조회 및 MCP 서버 연동
-  - Claude Desktop 연동 문서 작성
-  - MCP 서버 인코딩 오류 수정
-  - 카테고리 목록 조회 기능 완전 구현
-
-### 알려진 제한 사항
-- ❌ **Day 14**: Markdown 지원 (구현 불가)
-  - 네이버 블로그는 Markdown을 지원하지 않음
-  - HTML 편집 모드도 스마트에디터 ONE으로 통합되면서 제거됨
-
-자세한 진행 상황은 [docs/progress.md](docs/progress.md)를 참고하세요.
-
-## 🎯 사용 가능한 MCP Tools
-
-### 1. `naver_blog_create_post`
-블로그에 새 글을 작성합니다.
-
-**파라미터:**
-- `title` (필수): 글 제목
-- `content` (필수): 글 본문
-- `category` (선택): 카테고리 이름
-- `tags` (선택): 태그 배열
-- `images` (선택): 이미지 파일 경로 배열
-- `publish` (선택): 즉시 발행 여부 (기본: true)
-
-### 2. `naver_blog_list_categories`
-블로그의 카테고리 목록을 조회합니다.
-
-**파라미터:** 없음
 
 ## 🔧 개발
 
-### 테스트 실행
-
 ```bash
-# 모든 테스트
-uv run pytest tests/ -v
+# 개발 의존성 포함 설치
+uv sync --extra dev
 
-# 로그인 테스트
-uv run python tests/test_login.py
+# 테스트 (로그인이 필요 없는 단위 테스트)
+uv run pytest tests/test_error_handling.py -v --asyncio-mode=auto
 
-# 글쓰기 테스트
-uv run python tests/test_post_write.py
-```
-
-### 코드 포매팅
-
-```bash
-# Black 포매팅
+# 포매팅 / 린트 / 타입 체크
 uv run black src/ tests/
-
-# Ruff 린팅
 uv run ruff check src/ tests/
-
-# Mypy 타입 체킹
 uv run mypy src/
 ```
 
-### Playwright 디버깅
+Playwright 디버깅:
 
 ```bash
-# Inspector 모드
-PWDEBUG=1 uv run python tests/test_post_write.py
-
-# 헤드 모드 (브라우저 보이기)
-HEADLESS=false uv run python tests/test_post_write.py
-
-# 느린 모드 (액션 사이 딜레이)
-SLOW_MO=500 uv run python tests/test_post_write.py
+HEADLESS=false SLOW_MO=500 uv run naver-blog categories   # 브라우저를 보면서 느리게 실행
+uv run playwright show-trace playwright-state/traces/<trace>.zip   # 실행 기록 보기
 ```
-
-## ⚠️ 주의사항
-
-### CAPTCHA
-- 헤드리스 모드에서 CAPTCHA가 발생할 수 있습니다
-- `HEADLESS=false`로 설정하면 수동으로 CAPTCHA를 풀 수 있습니다
-
-### 네이버 이용약관
-- 과도한 자동화 사용 자제
-- 스팸성 콘텐츠 게시 금지
-- 정상적인 사용 패턴 유지
-
-### 세션 관리
-- 세션은 최대 24시간 유효
-- `playwright-state/` 폴더는 절대 Git에 커밋하지 마세요
-- `.env` 파일도 Git에 커밋하지 마세요
 
 ## 📚 문서
 
-### 사용자용
-- **[배포 가이드](docs/deployment-guide.md)** - 설치 및 배포 완전 가이드 ⭐
-- [설치 가이드](docs/installation-guide.md) - 상세 설치 방법
-- [Claude Desktop 가이드](docs/claude-desktop-guide.md) - Claude Desktop 연동
-- [사용자 가이드](docs/user-guide.md) - 사용 방법 및 예제
-
-### 개발자용
-- [아키텍처 설계서](docs/architecture.md) - 상세 시스템 아키텍처
-- [구현 계획서](docs/implementation-plan.md) - 4주 구현 로드맵
-- [진행 상황](docs/progress.md) - 프로젝트 진행 현황
-
-## 🎯 사용 예시
-
-### 예시 1: 간단한 글 작성
-
-Claude에게 다음과 같이 요청:
-
-```
-네이버 블로그에 글을 써줘.
-제목: 오늘의 개발 일지
-내용: MCP 서버를 사용해서 자동으로 글을 작성했다. 정말 편리하다!
-```
-
-### 예시 2: 기술 블로그 작성
-
-```
-Playwright의 장점에 대한 기술 블로그를 작성해줘.
-제목은 "Playwright로 웹 자동화 시작하기"로 하고,
-Selenium과의 비교, 코드 예제를 포함해줘.
-```
-
-### 예시 3: 마크다운 형식
-
-```
-다음 마크다운을 네이버 블로그 글로 작성해줘:
-
-제목: Python asyncio 입문
-
-# asyncio란?
-Python의 비동기 프로그래밍 라이브러리입니다.
-
-## 주요 개념
-- Event Loop
-- Coroutines
-- Tasks
-```
-
-## 🤝 기여
-
-이슈 및 PR을 환영합니다!
+- [설치 가이드](docs/installation-guide.md)
+- [Claude Desktop 가이드](docs/claude-desktop-guide.md)
+- [사용자 가이드](docs/user-guide.md)
+- [배포 가이드](docs/deployment-guide.md)
+- [아키텍처 설계서](docs/architecture.md)
+- [진행 상황](docs/progress.md) (원본 저장소의 개발 기록)
 
 ## 📄 라이선스
 
 MIT License
-
-## 📞 문의
-
-GitHub Issues를 통해 문의해주세요.
 
 ---
 
