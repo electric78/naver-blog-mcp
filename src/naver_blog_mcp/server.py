@@ -7,8 +7,11 @@ MCP (Model Context Protocol) 서버를 제공합니다.
 import asyncio
 import logging
 import os
+import sys
+from io import TextIOWrapper
 from typing import Optional
 
+import anyio
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import Tool
@@ -193,12 +196,16 @@ class NaverBlogMCPServer:
 
     async def run(self):
         """MCP 서버 실행."""
+        # stdout은 MCP 통신 전용으로 두고, 코드 곳곳의 print()는 stderr로 보낸다
+        mcp_stdout = anyio.wrap_file(TextIOWrapper(sys.stdout.buffer, encoding="utf-8"))
+        sys.stdout = sys.stderr
+
         try:
             # 브라우저 초기화
             await self.initialize()
 
             # stdio를 통해 MCP 서버 실행
-            async with stdio_server() as (read_stream, write_stream):
+            async with stdio_server(stdout=mcp_stdout) as (read_stream, write_stream):
                 logger.info("MCP Server started successfully")
                 await self.server.run(
                     read_stream,

@@ -26,6 +26,62 @@ class NaverBlogPostError(Exception):
     pass
 
 
+# 스마트에디터 ONE 제목/본문 단락 (contenteditable 없이 클릭한 위치로 입력됨)
+SE_TITLE_PARAGRAPH = ".se-documentTitle .se-text-paragraph"
+SE_BODY_PARAGRAPH = ".se-component.se-text .se-text-paragraph"
+
+
+async def _get_editor_frame(page: Page, timeout: float = 15.0):
+    """스마트에디터가 들어있는 프레임을 반환합니다 (보통 iframe#mainFrame).
+
+    에디터가 늦게 로딩될 수 있으므로 timeout(초)까지 기다립니다.
+
+    Returns:
+        에디터 Frame, 찾지 못하면 None
+    """
+    frame = None
+    deadline = asyncio.get_running_loop().time() + timeout
+    while frame is None and asyncio.get_running_loop().time() < deadline:
+        for candidate in page.frames:
+            try:
+                if await candidate.locator(SE_TITLE_PARAGRAPH).count() > 0:
+                    frame = candidate
+                    break
+            except Exception:
+                continue
+        if frame is None:
+            await asyncio.sleep(0.5)
+
+    if frame is not None:
+        # "작성 중인 글이 있습니다" 팝업: 이전 임시 글을 불러오지 않고 새로 작성
+        try:
+            draft_popup = frame.get_by_text("작성 중인 글이 있습니다").first
+            await draft_popup.wait_for(state="visible", timeout=2000)
+            has_draft_popup = True
+        except Exception:
+            has_draft_popup = False
+
+        if has_draft_popup:
+            try:
+                await frame.locator(".se-popup-button-cancel").first.click(timeout=3000)
+                logger.info("작성 중인 글 불러오기 취소 (새 글로 작성)")
+                await asyncio.sleep(0.5)
+            except Exception as e:
+                logger.warning(f"작성 중인 글 팝업 처리 실패 (무시): {e}")
+
+        # 도움말 패널이 열려 있으면 닫기
+        try:
+            close_btn = frame.locator(".se-help-panel-close-button")
+            if await close_btn.count() > 0 and await close_btn.first.is_visible():
+                await close_btn.first.click(timeout=3000)
+                await asyncio.sleep(0.3)
+        except Exception as e:
+            logger.warning(f"도움말 패널 닫기 실패 (무시): {e}")
+
+        return frame
+    return None
+
+
 async def navigate_to_post_write_page(
     page: Page, blog_id: Optional[str] = None, timeout: int = 30000
 ) -> None:
@@ -137,8 +193,17 @@ async def fill_post_title(page: Page, title: str) -> None:
         # 제목 입력란 찾기 (대체 셀렉터 시도)
         title_filled = False
 
+        # 방법 0: 스마트에디터 ONE 프레임의 제목 단락 클릭 후 입력
+        editor_frame = await _get_editor_frame(page)
+        if editor_frame:
+            await editor_frame.locator(SE_TITLE_PARAGRAPH).first.click()
+            await asyncio.sleep(0.3)
+            await page.keyboard.type(title, delay=30)
+            title_filled = True
+            logger.info(f"제목 입력 완료: {title} (selector: {SE_TITLE_PARAGRAPH})")
+
         # 방법 1: 일반적인 셀렉터 시도
-        if isinstance(POST_WRITE_TITLE, list):
+        if not title_filled and isinstance(POST_WRITE_TITLE, list):
             for selector in POST_WRITE_TITLE:
                 try:
                     element_count = await page.locator(selector).count()
@@ -232,10 +297,19 @@ async def fill_post_content(page: Page, content: str, use_html: bool = False) ->
 
         content_filled = False
 
+        # 방법 0: 스마트에디터 ONE 프레임의 본문 단락 클릭 후 입력
+        editor_frame = await _get_editor_frame(page)
+        if editor_frame and await editor_frame.locator(SE_BODY_PARAGRAPH).count() > 0:
+            await editor_frame.locator(SE_BODY_PARAGRAPH).last.click()
+            await asyncio.sleep(0.5)
+            await page.keyboard.type(content, delay=10)
+            content_filled = True
+            logger.info(f"본문 입력 완료 (selector: {SE_BODY_PARAGRAPH})")
+
         # 방법 1: iframe이 있는 경우 (구형 스마트에디터)
         iframe_selectors = POST_WRITE_CONTENT_FRAME if isinstance(POST_WRITE_CONTENT_FRAME, list) else [POST_WRITE_CONTENT_FRAME]
 
-        for iframe_selector in iframe_selectors:
+        for iframe_selector in ([] if content_filled else iframe_selectors):
             try:
                 iframe_count = await page.locator(iframe_selector).count()
                 if iframe_count > 0:
@@ -542,6 +616,38 @@ async def publish_post(
         raise NaverBlogPostError(f"발행 중 오류: {str(e)}")
 
 
+async def save_draft(page: Page) -> Dict[str, Any]:
+    """발행하지 않고 에디터의 '저장' 버튼으로 임시저장합니다.
+
+    Raises:
+        NaverBlogPostError: 저장 버튼을 찾지 못하거나 저장 수가 늘지 않은 경우
+    """
+    editor_frame = await _get_editor_frame(page)
+    if not editor_frame:
+        raise NaverBlogPostError("에디터를 찾을 수 없어 임시저장하지 못했습니다.")
+
+    save_area = editor_frame.locator("[class*='save_btn_area']").first
+
+    async def _draft_count() -> Optional[int]:
+        digits = "".join(c for c in await save_area.inner_text() if c.isdigit())
+        return int(digits) if digits else None
+
+    before = await _draft_count()
+    await editor_frame.locator("button[class*='save_btn__']").first.click(timeout=5000)
+    await asyncio.sleep(2)
+    after = await _draft_count()
+
+    if before is not None and after is not None and after <= before:
+        raise NaverBlogPostError(f"임시저장 확인 실패 (저장 글 수 {before} → {after})")
+
+    logger.info(f"임시저장 완료 (저장 글 수 {before} → {after})")
+    return {
+        "success": True,
+        "message": "글을 임시저장했습니다. (발행하지 않음)",
+        "post_url": None,
+    }
+
+
 async def create_blog_post(
     page: Page,
     title: str,
@@ -549,6 +655,7 @@ async def create_blog_post(
     blog_id: Optional[str] = None,
     use_html: bool = False,
     wait_for_completion: bool = True,
+    publish: bool = True,
 ) -> Dict[str, Any]:
     """
     네이버 블로그에 새 글을 작성하고 발행하는 전체 프로세스.
@@ -560,6 +667,7 @@ async def create_blog_post(
         blog_id: 블로그 ID (옵션)
         use_html: HTML 모드로 본문 입력할지 여부
         wait_for_completion: 발행 완료를 기다릴지 여부
+        publish: False면 발행하지 않고 임시저장
 
     Returns:
         발행 결과 딕셔너리
@@ -583,8 +691,11 @@ async def create_blog_post(
         # 3. 본문 입력
         await fill_post_content(page, content, use_html)
 
-        # 4. 발행
-        result = await publish_post(page, wait_for_completion)
+        # 4. 발행 (publish=False면 임시저장만)
+        if publish:
+            result = await publish_post(page, wait_for_completion)
+        else:
+            result = await save_draft(page)
 
         result["title"] = title
         return result

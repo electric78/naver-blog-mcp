@@ -16,7 +16,12 @@ class NaverSelectors:
     LOGIN = {
         "id_input": "#id",
         "pw_input": "#pw",
-        "login_btn": [".btn_login", "button[type='submit']"],
+        "login_btn": [
+            "#loginBtn_column:visible",
+            "#loginBtn_row:visible",
+            ".btn_login",
+            "button[type='submit']",
+        ],
         "error_message": ".error_message",
     }
 
