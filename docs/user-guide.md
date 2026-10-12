@@ -27,7 +27,7 @@
 ## 설치
 
 ### 필수 요구사항
-- Python 3.13+
+- Python 3.14+
 - [uv](https://github.com/astral-sh/uv) 패키지 매니저
 - 네이버 블로그 계정
 

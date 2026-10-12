@@ -3,10 +3,10 @@ name = "naver-blog-mcp"
 version = "0.1.0"
 description = "Naver Blog MCP server using Playwright automation"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
     "mcp[cli]>=1.20.0",
-    "playwright>=1.40.0",
+    "playwright>=1.63.0",
     "pydantic>=2.5.0",
     "python-dotenv>=1.0.0",
     "tenacity>=8.2.0",
@@ -35,12 +35,12 @@ build-backend = "hatchling.build"
 
 [tool.black]
 line-length = 88
-target-version = ['py313']
+target-version = ['py314']
 
 [tool.ruff]
 line-length = 88
-target-version = "py313"
+target-version = "py314"
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.14"
 strict = true

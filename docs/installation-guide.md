@@ -17,7 +17,7 @@
 ## 시스템 요구사항
 
 ### 필수 요구사항
-- **Python**: 3.13 이상
+- **Python**: 3.14 이상
 - **운영체제**: Windows, macOS, Linux
 - **메모리**: 최소 2GB RAM
 - **디스크 공간**: 최소 500MB (Chromium 브라우저 포함)
@@ -36,10 +36,10 @@
 python --version
 ```
 
-Python 3.13 이상이 설치되어 있어야 합니다. 설치가 안 되어 있다면:
+Python 3.14 이상이 설치되어 있어야 합니다. 설치가 안 되어 있다면:
 - **Windows**: [python.org](https://www.python.org/downloads/)에서 다운로드
-- **macOS**: `brew install python@3.13`
-- **Linux**: `sudo apt install python3.13`
+- **macOS**: `brew install python@3.14`
+- **Linux**: `sudo apt install python3.14`
 
 ### 2. uv 패키지 매니저 설치
 

@@ -56,8 +56,8 @@ src/naver_blog_mcp/
 
 ## Key Technologies
 
-- **Python 3.13+**
-- **Playwright 1.55.0** - 웹 브라우저 자동화
+- **Python 3.14+**
+- **Playwright 1.63.0** - 웹 브라우저 자동화
 - **MCP SDK 1.20.0+** - Model Context Protocol
 - **Pydantic** - 데이터 검증
 - **Tenacity** - 재시도 로직 (지수 백오프)

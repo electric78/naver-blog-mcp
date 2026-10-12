@@ -126,14 +126,14 @@ authors = [
     {name = "Your Name", email = "your.email@example.com"}
 ]
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 license = {text = "MIT"}
 keywords = ["mcp", "claude", "naver", "blog", "automation", "playwright"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 
@@ -205,7 +205,7 @@ jobs:
       - uses: actions/checkout@v3
       - uses: actions/setup-python@v4
         with:
-          python-version: '3.13'
+          python-version: '3.14'
       - name: Install dependencies
         run: |
           pip install build twine
@@ -238,7 +238,7 @@ Docker를 사용하면 환경 차이로 인한 문제를 완전히 제거할 수
 ### Dockerfile 작성
 
 ```dockerfile
-FROM python:3.13-slim
+FROM python:3.14-slim
 
 # 작업 디렉토리 설정
 WORKDIR /app
@@ -453,7 +453,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ['3.13']
+        python-version: ['3.14']
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-python@v4
@@ -497,7 +497,7 @@ about: 버그를 발견하셨나요?
 
 **환경:**
  - OS: [예: Windows 10]
- - Python 버전: [예: 3.13.0]
+ - Python 버전: [예: 3.14.5]
  - 버전: [예: v1.0.0]
 
 **추가 컨텍스트**
@@ -587,7 +587,7 @@ Settings > General > Features > Discussions ✅
 
 ### 필수 소프트웨어
 
-1. **Python 3.13 이상**
+1. **Python 3.14 이상**
    - [Python 공식 사이트](https://www.python.org/downloads/)에서 다운로드
    - 설치 시 "Add Python to PATH" 옵션 체크 필수
 
@@ -812,7 +812,7 @@ Claude Desktop에서 다음과 같이 테스트하세요:
 **해결 방법:**
 ```bash
 # Python 버전 확인
-python --version  # Python 3.13 이상이어야 함
+python --version  # Python 3.14 이상이어야 함
 
 # uv 설치 확인
 uv --version
