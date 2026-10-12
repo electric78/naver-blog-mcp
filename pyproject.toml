@@ -28,6 +28,7 @@ dev = [
 
 [project.scripts]
 naver-blog-mcp = "naver_blog_mcp.server:main"
+naver-blog = "naver_blog_mcp.cli:main"
 
 [build-system]
 requires = ["hatchling"]
