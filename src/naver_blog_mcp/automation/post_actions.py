@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import re
 from typing import Optional, Dict, Any
 from pathlib import Path
 
@@ -534,6 +535,9 @@ async def publish_post(
                 for idx, frame in enumerate(page.frames):
                     try:
                         dialog_publish_selectors = [
+                            # 발행 설정 레이어의 최종 발행 버튼 (CSS 모듈 해시 변경에 대비해 부분 일치)
+                            "[class*='layer_btn_area'] button[class*='confirm_btn']",
+                            "button[class*='confirm_btn']:has-text('발행')",
                             ".layer_popup__i0QOY button[class*='confirm']:has-text('발행')",
                             ".layer_popup__i0QOY button:has-text('발행')",
                         ]
@@ -560,7 +564,8 @@ async def publish_post(
                         try:
                             result = await frame.evaluate("""
                                 () => {
-                                    const popup = document.querySelector('.layer_popup__i0QOY.is_show__TMSLq');
+                                    const popup = document.querySelector("[class*='layer_btn_area']")
+                                        || document.querySelector('.layer_popup__i0QOY.is_show__TMSLq');
                                     if (!popup) return 'No popup';
 
                                     const buttons = popup.querySelectorAll('button');
@@ -587,7 +592,15 @@ async def publish_post(
             try:
                 # 발행 후 글 보기 페이지로 리다이렉트되는지 확인
                 # URL 패턴: https://blog.naver.com/{blog_id}/{post_id}
-                await page.wait_for_url("**/blog.naver.com/*/**", timeout=timeout)
+                await page.wait_for_url(
+                    lambda url: "redirect=write" not in url.lower()
+                    and "postwrite" not in url.lower()
+                    and (
+                        "logNo=" in url
+                        or re.search(r"blog\.naver\.com/[^/?#]+/\d+", url) is not None
+                    ),
+                    timeout=timeout,
+                )
                 post_url = page.url
 
                 # PostView 페이지인지 확인 (본문 영역이 있는지)
